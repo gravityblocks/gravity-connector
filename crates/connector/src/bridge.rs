@@ -632,8 +632,8 @@ impl<'a> ConnectorTile<'a> {
                     if self.cranked_this_leader || !self.connector_crank_enabled {
                         self.network.send_ready_for_tips(self.slot_info.current_slot);
                         info!(from_first_progress =% self.slot_info.first_progress_observed_at.elapsed(), "no crank bundle needed for this slot");
-                    } else if let Some(bundle) = self.crank_bundle {
-                        self.send_crank_bundle(&bundle);
+                    } else if self.crank_bundle.is_some() {
+                        self.send_crank_bundle();
                     } else {
                         warn!(
                             slot = self.slot_info.current_slot,
@@ -702,10 +702,10 @@ impl<'a> ConnectorTile<'a> {
 
         let (graph_id, graph_received_at) = self.dag.node_graph(node);
         let order_ref = self.dag.order_ref(node);
-        let mut offsets: ArrayVec<TxBytesOffset, MAX_TXS_PER_MESSAGE> = ArrayVec::new();
-        let orders = match order_ref {
+        let single_offset;
+        let (offsets, orders) = match order_ref {
             NodeOrderRef::Bundle { id } => {
-                let Some(txs) = self.cache.get_bundle_offsets(&id).copied() else {
+                let Some(txs) = self.cache.get_bundle_offsets(&id) else {
                     self.dag.complete(node);
                     self.reject_order_ref(
                         order_ref,
@@ -715,10 +715,7 @@ impl<'a> ConnectorTile<'a> {
                     );
                     return true;
                 };
-                for o in &txs {
-                    offsets.push(*o);
-                }
-                BatchOrders::Bundle { id }
+                (txs, BatchOrders::Bundle { id })
             }
             NodeOrderRef::Tx { sig } => {
                 let Some(offset) = self.cache.get_tx_offset(&sig) else {
@@ -731,14 +728,14 @@ impl<'a> ConnectorTile<'a> {
                     );
                     return true;
                 };
-                offsets.push(offset);
+                single_offset = offset;
                 let mut sigs: ArrayVec<SigPrefix, MAX_TXS_PER_MESSAGE> = ArrayVec::new();
                 sigs.push(sig);
-                BatchOrders::Transactions { txs: sigs }
+                (std::slice::from_ref(&single_offset), BatchOrders::Transactions { txs: sigs })
             }
         };
         let (msg, batch_id) =
-            self.handle_schedule_inner(&offsets, orders.execution_flags(), graph_id.0);
+            self.handle_schedule_inner(offsets, orders.execution_flags(), graph_id.0);
         let num_txs = msg.batch.num_transactions;
 
         self.workers.thread_inflight[worker] =
@@ -775,7 +772,8 @@ impl<'a> ConnectorTile<'a> {
             }
             NodeOrderRef::Bundle { id } => {
                 // 1 if the bundle never made it into the cache.
-                let num_txs = self.cache.get_bundle_offsets(&id).map_or(1usize, ArrayVec::len);
+                let num_txs =
+                    self.cache.get_bundle_offsets(&id).map_or(1usize, <[TxBytesOffset]>::len);
                 (BatchOrders::Bundle { id }, num_txs)
             }
         };
@@ -908,8 +906,8 @@ impl<'a> ConnectorTile<'a> {
         self.last_crank_attempt = Instant::now();
         self.trigger_crank_build(self.slot_info.current_slot, prev);
 
-        if let Some(bundle) = self.crank_bundle {
-            self.send_crank_bundle(&bundle);
+        if self.crank_bundle.is_some() {
+            self.send_crank_bundle();
         }
     }
 
@@ -933,7 +931,7 @@ impl<'a> ConnectorTile<'a> {
                 if self.slot_info.leader_state == LeaderState::Sequencing &&
                     self.pending_jito.is_none()
                 {
-                    self.send_crank_bundle(&bundle);
+                    self.send_crank_bundle();
                 }
             }
             Err(err) => {
@@ -942,7 +940,10 @@ impl<'a> ConnectorTile<'a> {
         }
     }
 
-    fn send_crank_bundle(&mut self, bundle: &BundleOffset) {
+    fn send_crank_bundle(&mut self) {
+        let Some(bundle) = self.crank_bundle.as_ref() else {
+            return;
+        };
         let (msg, hash) = self.handle_schedule_inner(
             &bundle.txs,
             BUNDLE_EXECUTION_FLAGS,

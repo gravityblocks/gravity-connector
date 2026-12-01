@@ -66,10 +66,10 @@ pub enum ConnectorToRelay<'a> {
     #[variant_hash_lock(hash = 6361072417372184195)]
     ReadyForTips(u64),
     #[wincode(tag = 5)]
-    #[variant_hash_lock(hash = 1625903172030722834)]
+    #[variant_hash_lock(hash = 7685808353864508255)]
     CrankBundle(WireSharableBundle<'a>),
     #[wincode(tag = 6)]
-    #[variant_hash_lock(hash = 4136144301342825544)]
+    #[variant_hash_lock(hash = 12138073487659409479)]
     Bundle {
         bundle: WireSharableBundle<'a>,
         #[type_hash(literal = "ArrayStr<64>")]
@@ -86,7 +86,7 @@ pub enum ConnectorToRelay<'a> {
     #[variant_hash_lock(hash = 3429576002834434680)]
     HandshakeV2(HandshakeV2),
     #[wincode(tag = 11)]
-    #[variant_hash_lock(hash = 4892180760238866558)]
+    #[variant_hash_lock(hash = 6127846306582839881)]
     BundleV2 {
         bundle: WireSharableBundle<'a>,
         #[type_hash(literal = "ArrayStr<64>")]
@@ -152,7 +152,7 @@ pub struct WireDispatchTelem {
 #[derive(SchemaRead, SchemaWrite, TypeHash)]
 pub enum RelayToConnector<'a> {
     #[wincode(tag = 0)]
-    #[variant_hash_lock(hash = 6940856315448252579)]
+    #[variant_hash_lock(hash = 16340438488146413757)]
     MiniBlockGraph { graph: WireMiniBlockGraph, orders: BuilderOriginatedOrders<'a> },
     #[wincode(tag = 1)]
     #[variant_hash_lock(hash = 12916170468364795704)]
@@ -185,7 +185,7 @@ pub enum RelayToConnector<'a> {
     /// A [`Self::MiniBlockGraph`] that extends the earlier graphs of its slot
     /// rather than waiting for them to finish: see [`GraphLink`].
     #[wincode(tag = 7)]
-    #[variant_hash_lock(hash = 2793553521562957651)]
+    #[variant_hash_lock(hash = 15527614221771804698)]
     MiniBlockGraphIncrement {
         graph: WireMiniBlockGraph,
         link: GraphLink,
@@ -267,7 +267,7 @@ pub enum NodeOrderRef {
 /// Builder-originated bytes for a graph: loose txs plus every referenced bundle
 /// (the connector resolves graph nodes only from these, so send them all).
 #[derive(SchemaRead, SchemaWrite, TypeHash)]
-#[type_hash_lock(hash = 13577110504667255382)]
+#[type_hash_lock(hash = 1068582519450648365)]
 pub struct BuilderOriginatedOrders<'a> {
     pub txs: Vec<WireSharableTx<'a>>,
     pub bundles: Vec<WireSharableBundle<'a>>,
@@ -364,7 +364,7 @@ impl BatchExecutionResult {
 /// allowed to fail this is probably ok to assume
 pub const BUNDLE_EXECUTION_FLAGS: u16 = ALL_OR_NOTHING | DROP_ON_FAILURE;
 
-const _: () = assert!(MAX_TXS_PER_BUNDLE < MAX_TXS_PER_MESSAGE);
+const _: () = assert!(MAX_TXS_PER_BUNDLE <= MAX_TXS_PER_MESSAGE);
 
 #[allow(clippy::large_enum_variant)]
 #[derive(
