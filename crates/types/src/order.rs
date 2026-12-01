@@ -77,7 +77,7 @@ impl BundleOffset {
         packets: impl Iterator<Item = &'a [u8]>,
         allocator: &Allocator,
     ) -> Result<Self, OrderAllocError> {
-        let mut txs: Vec<TxBytesOffset> = Vec::new();
+        let mut txs: Vec<TxBytesOffset> = Vec::with_capacity(packets.size_hint().0);
 
         for (idx, packet) in packets.enumerate() {
             let tx_length = packet.len();
