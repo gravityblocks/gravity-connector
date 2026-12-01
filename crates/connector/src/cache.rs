@@ -43,11 +43,9 @@ impl StateCache {
         self.txs.insert(sig_prefix, tx).is_none()
     }
 
-    pub fn new_bundle(&mut self, bundle: &BundleOffset) {
-        for &tx in &bundle.txs {
-            self.allocs.push_back(tx);
-        }
-        self.bundles.insert(bundle.ext_uuid, bundle.txs.clone());
+    pub fn new_bundle(&mut self, bundle: BundleOffset) {
+        self.allocs.extend(bundle.txs.iter().copied());
+        self.bundles.insert(bundle.ext_uuid, bundle.txs);
     }
 
     pub fn get_bundle_offsets(&self, id: &BundleId) -> Option<&[TxBytesOffset]> {

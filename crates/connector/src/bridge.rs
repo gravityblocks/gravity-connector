@@ -926,7 +926,7 @@ impl<'a> ConnectorTile<'a> {
             &self.allocator,
         ) {
             Ok(bundle) => {
-                self.cache.new_bundle(&bundle);
+                self.cache.new_bundle(bundle.clone());
                 self.crank_bundle = Some(bundle);
                 if self.slot_info.leader_state == LeaderState::Sequencing &&
                     self.pending_jito.is_none()
