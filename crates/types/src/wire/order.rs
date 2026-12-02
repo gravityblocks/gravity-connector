@@ -66,7 +66,7 @@ impl<'a> WireSharableTx<'a> {
 
 /// Zero-copy wire type. `txs` hold references into network buffer.
 #[derive(Debug, Clone, Copy, wincode_derive::SchemaRead, wincode_derive::SchemaWrite, TypeHash)]
-#[type_hash_lock(hash = 9205047370917394423)]
+#[type_hash_lock(hash = 8725523557967236495)]
 pub struct WireSharableBundle<'a> {
     #[wincode(with = "PodBundleId")]
     pub ext_uuid: BundleId,
@@ -92,7 +92,7 @@ impl WireSharableBundle<'_> {
         if self.txs.is_empty() {
             return Err(OrderAllocError::EmptyBundle);
         }
-        let mut txs: ArrayVec<TxBytesOffset, MAX_TXS_PER_BUNDLE> = ArrayVec::new();
+        let mut txs: Vec<TxBytesOffset> = Vec::with_capacity(self.txs.len());
         for (idx, wire_tx) in self.txs.iter().enumerate() {
             match wire_tx.to_shmem(allocator) {
                 Ok(tx) => txs.push(tx),

@@ -1,5 +1,4 @@
 use agave_scheduler_bindings::SharableTransactionRegion;
-use flux::utils::ArrayVec;
 use rts_alloc::Allocator;
 use serde::{Deserialize, Serialize};
 use tracing::warn;
@@ -30,17 +29,16 @@ pub enum OrderData<T, B> {
     Bundle(B),
 }
 
-#[derive(Debug, Clone, Copy)]
-#[repr(C)]
+#[derive(Debug, Clone)]
 pub struct BundleOffset {
-    pub txs: ArrayVec<TxBytesOffset, MAX_TXS_PER_BUNDLE>,
+    pub txs: Vec<TxBytesOffset>,
     pub ext_uuid: BundleId,
 }
 
 impl BundleOffset {
     #[inline]
-    pub fn free(self, allocator: &Allocator) {
-        for tx in self.txs {
+    pub fn free(&self, allocator: &Allocator) {
+        for tx in &self.txs {
             tx.free(allocator);
         }
     }
@@ -79,7 +77,7 @@ impl BundleOffset {
         packets: impl Iterator<Item = &'a [u8]>,
         allocator: &Allocator,
     ) -> Result<Self, OrderAllocError> {
-        let mut txs: ArrayVec<TxBytesOffset, MAX_TXS_PER_BUNDLE> = ArrayVec::new();
+        let mut txs: Vec<TxBytesOffset> = Vec::with_capacity(packets.size_hint().0);
 
         for (idx, packet) in packets.enumerate() {
             let tx_length = packet.len();

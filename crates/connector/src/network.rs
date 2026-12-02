@@ -320,7 +320,7 @@ impl NetworkTile {
             };
 
             if retain_for_scheduling {
-                cache.new_bundle(&bundle_offset);
+                cache.new_bundle(bundle_offset.clone());
             }
 
             self.relay_outbox.push_back(PendingRelayMessage::Bundle {
@@ -1237,7 +1237,7 @@ fn ingest_relay_graph(
             }
             for bundle in &orders.bundles {
                 match bundle.to_shmem(allocator) {
-                    Ok(bundle) => cache.new_bundle(&bundle),
+                    Ok(bundle) => cache.new_bundle(bundle),
                     Err(err) => error!(?err, "failed to alloc builder bundle in shmem"),
                 }
             }

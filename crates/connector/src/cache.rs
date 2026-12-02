@@ -1,9 +1,7 @@
 use std::collections::VecDeque;
 
-use flux::utils::ArrayVec;
 use gravity_types::{
     BundleId, SigPrefix,
-    consts::MAX_TXS_PER_BUNDLE,
     order::{BundleOffset, TxBytesOffset},
 };
 use rts_alloc::Allocator;
@@ -17,7 +15,7 @@ pub struct StateCache {
     // tx sig-prefix -> offset, also serves as dedup
     txs: FxHashMap<SigPrefix, TxBytesOffset>,
     // bundle id -> tx offsets
-    bundles: FxHashMap<BundleId, ArrayVec<TxBytesOffset, MAX_TXS_PER_BUNDLE>>,
+    bundles: FxHashMap<BundleId, Vec<TxBytesOffset>>,
     allocs: VecDeque<TxBytesOffset>,
     /// Retired allocations occupy the front; new orders append behind them.
     retired_allocs: usize,
@@ -45,18 +43,13 @@ impl StateCache {
         self.txs.insert(sig_prefix, tx).is_none()
     }
 
-    pub fn new_bundle(&mut self, bundle: &BundleOffset) {
-        for tx in bundle.txs {
-            self.allocs.push_back(tx);
-        }
+    pub fn new_bundle(&mut self, bundle: BundleOffset) {
+        self.allocs.extend(bundle.txs.iter().copied());
         self.bundles.insert(bundle.ext_uuid, bundle.txs);
     }
 
-    pub fn get_bundle_offsets(
-        &self,
-        id: &BundleId,
-    ) -> Option<&ArrayVec<TxBytesOffset, MAX_TXS_PER_BUNDLE>> {
-        self.bundles.get(id)
+    pub fn get_bundle_offsets(&self, id: &BundleId) -> Option<&[TxBytesOffset]> {
+        self.bundles.get(id).map(Vec::as_slice)
     }
 
     pub fn get_tx_offset(&self, sig_prefix: &SigPrefix) -> Option<TxBytesOffset> {
