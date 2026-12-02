@@ -906,9 +906,7 @@ impl<'a> ConnectorTile<'a> {
         self.last_crank_attempt = Instant::now();
         self.trigger_crank_build(self.slot_info.current_slot, prev);
 
-        if self.crank_bundle.is_some() {
-            self.send_crank_bundle();
-        }
+        self.send_crank_bundle();
     }
 
     fn recv_crank_bundle(&mut self) {

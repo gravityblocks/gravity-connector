@@ -1,6 +1,9 @@
 use std::ptr::copy_nonoverlapping;
 
-use flux::type_hash_derive::{TypeHash, type_hash_lock};
+use flux::{
+    type_hash_derive::{TypeHash, type_hash_lock},
+    utils::ArrayVec,
+};
 use rts_alloc::Allocator;
 use tracing::warn;
 
@@ -62,12 +65,12 @@ impl<'a> WireSharableTx<'a> {
 }
 
 /// Zero-copy wire type. `txs` hold references into network buffer.
-#[derive(Debug, Clone, wincode_derive::SchemaRead, wincode_derive::SchemaWrite, TypeHash)]
-#[type_hash_lock(hash = 2631469564680963769)]
+#[derive(Debug, Clone, Copy, wincode_derive::SchemaRead, wincode_derive::SchemaWrite, TypeHash)]
+#[type_hash_lock(hash = 8725523557967236495)]
 pub struct WireSharableBundle<'a> {
     #[wincode(with = "PodBundleId")]
     pub ext_uuid: BundleId,
-    pub txs: Vec<WireSharableTx<'a>>,
+    pub txs: ArrayVec<WireSharableTx<'a>, MAX_TXS_PER_BUNDLE>,
 }
 
 impl WireSharableBundle<'_> {
@@ -76,7 +79,7 @@ impl WireSharableBundle<'_> {
         bundle: &BundleOffset,
         allocator: &'b Allocator,
     ) -> WireSharableBundle<'b> {
-        let mut txs = Vec::with_capacity(bundle.txs.len());
+        let mut txs = ArrayVec::new();
         for tx in &bundle.txs {
             txs.push(WireSharableTx::from_shmem(tx, allocator));
         }
@@ -88,9 +91,6 @@ impl WireSharableBundle<'_> {
     pub fn to_shmem(&self, allocator: &Allocator) -> Result<BundleOffset, OrderAllocError> {
         if self.txs.is_empty() {
             return Err(OrderAllocError::EmptyBundle);
-        }
-        if self.txs.len() > MAX_TXS_PER_BUNDLE {
-            return Err(OrderAllocError::TooManyTxsInBundle(self.txs.len()));
         }
         let mut txs: Vec<TxBytesOffset> = Vec::with_capacity(self.txs.len());
         for (idx, wire_tx) in self.txs.iter().enumerate() {
@@ -157,11 +157,10 @@ mod tests {
         let tx2_data = vec![0x42; 200];
         let tx3_data = vec![0x43; 150];
 
-        let txs = vec![
-            WireSharableTx { tx_bytes: &tx1_data },
-            WireSharableTx { tx_bytes: &tx2_data },
-            WireSharableTx { tx_bytes: &tx3_data },
-        ];
+        let mut txs = ArrayVec::new();
+        txs.push(WireSharableTx { tx_bytes: &tx1_data });
+        txs.push(WireSharableTx { tx_bytes: &tx2_data });
+        txs.push(WireSharableTx { tx_bytes: &tx3_data });
         let wire_bundle = WireSharableBundle { ext_uuid: BundleId::new_synthetic(), txs };
 
         // Test ser/deser from raw data
