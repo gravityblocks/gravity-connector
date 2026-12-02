@@ -47,9 +47,7 @@ impl StateCache {
 
     pub fn new_bundle(&mut self, bundle: BundleOffset) {
         self.allocs.extend(bundle.txs.iter().copied());
-        if let Some(old) = self.bundles.insert(bundle.ext_uuid, bundle.txs) {
-            self.retired_bundles.push_back(old);
-        }
+        self.bundles.insert(bundle.ext_uuid, bundle.txs);
     }
 
     pub fn get_bundle_offsets(&self, id: &BundleId) -> Option<&[TxBytesOffset]> {
