@@ -19,6 +19,7 @@ pub struct StateCache {
     allocs: VecDeque<TxBytesOffset>,
     /// Retired allocations occupy the front; new orders append behind them.
     retired_allocs: usize,
+    retired_bundles: VecDeque<Vec<TxBytesOffset>>,
 }
 
 impl Default for StateCache {
@@ -34,6 +35,7 @@ impl StateCache {
             bundles: FxHashMap::with_capacity_and_hasher(EXPECTED_ORDERS_PER_SLOT, FxBuildHasher),
             allocs: VecDeque::with_capacity(EXPECTED_ORDERS_PER_SLOT),
             retired_allocs: 0,
+            retired_bundles: VecDeque::with_capacity(EXPECTED_ORDERS_PER_SLOT),
         }
     }
 
@@ -45,7 +47,9 @@ impl StateCache {
 
     pub fn new_bundle(&mut self, bundle: BundleOffset) {
         self.allocs.extend(bundle.txs.iter().copied());
-        self.bundles.insert(bundle.ext_uuid, bundle.txs);
+        if let Some(old) = self.bundles.insert(bundle.ext_uuid, bundle.txs) {
+            self.retired_bundles.push_back(old);
+        }
     }
 
     pub fn get_bundle_offsets(&self, id: &BundleId) -> Option<&[TxBytesOffset]> {
@@ -66,18 +70,21 @@ impl StateCache {
 
         self.retired_allocs = self.allocs.len();
         self.txs.clear();
-        self.bundles.clear();
+        self.retired_bundles.extend(self.bundles.drain().map(|(_, txs)| txs));
     }
 
     pub fn free_retired(&mut self, allocator: &Allocator, limit: usize) {
-        if self.retired_allocs == 0 {
-            return;
+        if self.retired_allocs > 0 {
+            let count = self.retired_allocs.min(limit);
+            for tx in self.allocs.drain(..count) {
+                tx.free(allocator);
+            }
+            self.retired_allocs -= count;
         }
 
-        let count = self.retired_allocs.min(limit);
-        for tx in self.allocs.drain(..count) {
-            tx.free(allocator);
+        if !self.retired_bundles.is_empty() {
+            let count = self.retired_bundles.len().min(limit);
+            self.retired_bundles.drain(..count);
         }
-        self.retired_allocs -= count;
     }
 }
