@@ -45,9 +45,6 @@ pub type SlotNum = u64;
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, SchemaRead, SchemaWrite, TypeHash)]
 pub enum ConnectorToRelay<'a> {
-    #[wincode(tag = 0)]
-    #[variant_hash_lock(hash = 4794541602876907051)]
-    Handshake(Handshake),
     #[wincode(tag = 1)]
     #[variant_hash_lock(hash = 15553544706703837370)]
     Transaction {
@@ -65,17 +62,6 @@ pub enum ConnectorToRelay<'a> {
     #[wincode(tag = 4)]
     #[variant_hash_lock(hash = 6361072417372184195)]
     ReadyForTips(u64),
-    #[wincode(tag = 5)]
-    #[variant_hash_lock(hash = 3040596784727574630)]
-    CrankBundle(WireSharableBundle<'a>),
-    #[wincode(tag = 6)]
-    #[variant_hash_lock(hash = 15346603244184813191)]
-    Bundle {
-        bundle: WireSharableBundle<'a>,
-        #[type_hash(literal = "ArrayStr<64>")]
-        source_uri: ArrayStr<64>,
-        received_at: Nanos,
-    },
     #[wincode(tag = 8)]
     #[variant_hash_lock(hash = 14212782123760833152)]
     Pong(u64),
@@ -271,20 +257,6 @@ pub enum NodeOrderRef {
 pub struct BuilderOriginatedOrders<'a> {
     pub txs: Vec<WireSharableTx<'a>>,
     pub bundles: Vec<WireSharableBundle<'a>>,
-}
-
-#[derive(Debug, Clone, SchemaRead, SchemaWrite, TypeHash)]
-#[type_hash_lock(hash = 17404160882666623473)]
-pub struct Handshake {
-    /// Vote identity of the validator
-    #[wincode(with = "PodPubkey")]
-    #[type_hash(literal = "Address")]
-    pub identity: Address,
-    /// Connector version
-    pub conn_version: String,
-    /// Number of threads available for execution
-    pub num_threads: NumThreads,
-    pub filter_ofac: bool,
 }
 
 #[derive(Debug, Clone, SchemaRead, SchemaWrite, TypeHash)]
