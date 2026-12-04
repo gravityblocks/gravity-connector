@@ -66,7 +66,7 @@ impl<'a> WireSharableTx<'a> {
 
 /// Zero-copy wire type. `txs` hold references into network buffer.
 #[derive(Debug, Clone, Copy, wincode_derive::SchemaRead, wincode_derive::SchemaWrite, TypeHash)]
-#[type_hash_lock(hash = 8725523557967236495)]
+#[type_hash_lock(hash = 8980389993574333385)]
 pub struct WireSharableBundle<'a> {
     #[wincode(with = "PodBundleId")]
     pub ext_uuid: BundleId,
