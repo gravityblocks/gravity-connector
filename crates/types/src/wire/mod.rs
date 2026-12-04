@@ -66,10 +66,10 @@ pub enum ConnectorToRelay<'a> {
     #[variant_hash_lock(hash = 6361072417372184195)]
     ReadyForTips(u64),
     #[wincode(tag = 5)]
-    #[variant_hash_lock(hash = 5358121128291766071)]
+    #[variant_hash_lock(hash = 3040596784727574630)]
     CrankBundle(WireSharableBundle<'a>),
     #[wincode(tag = 6)]
-    #[variant_hash_lock(hash = 5288046331886167399)]
+    #[variant_hash_lock(hash = 15346603244184813191)]
     Bundle {
         bundle: WireSharableBundle<'a>,
         #[type_hash(literal = "ArrayStr<64>")]
@@ -86,7 +86,7 @@ pub enum ConnectorToRelay<'a> {
     #[variant_hash_lock(hash = 3429576002834434680)]
     HandshakeV2(HandshakeV2),
     #[wincode(tag = 11)]
-    #[variant_hash_lock(hash = 1316923566256848146)]
+    #[variant_hash_lock(hash = 5426591807247749692)]
     BundleV2 {
         bundle: WireSharableBundle<'a>,
         #[type_hash(literal = "ArrayStr<64>")]
@@ -152,7 +152,7 @@ pub struct WireDispatchTelem {
 #[derive(SchemaRead, SchemaWrite, TypeHash)]
 pub enum RelayToConnector<'a> {
     #[wincode(tag = 0)]
-    #[variant_hash_lock(hash = 7151733164421923467)]
+    #[variant_hash_lock(hash = 8239226797523936668)]
     MiniBlockGraph { graph: WireMiniBlockGraph, orders: BuilderOriginatedOrders<'a> },
     #[wincode(tag = 1)]
     #[variant_hash_lock(hash = 12916170468364795704)]
@@ -185,7 +185,7 @@ pub enum RelayToConnector<'a> {
     /// A [`Self::MiniBlockGraph`] that extends the earlier graphs of its slot
     /// rather than waiting for them to finish: see [`GraphLink`].
     #[wincode(tag = 7)]
-    #[variant_hash_lock(hash = 10305592345760946484)]
+    #[variant_hash_lock(hash = 18164852304502031680)]
     MiniBlockGraphIncrement {
         graph: WireMiniBlockGraph,
         link: GraphLink,
@@ -267,7 +267,7 @@ pub enum NodeOrderRef {
 /// Builder-originated bytes for a graph: loose txs plus every referenced bundle
 /// (the connector resolves graph nodes only from these, so send them all).
 #[derive(SchemaRead, SchemaWrite, TypeHash)]
-#[type_hash_lock(hash = 18066333558274791852)]
+#[type_hash_lock(hash = 10747889205355569549)]
 pub struct BuilderOriginatedOrders<'a> {
     pub txs: Vec<WireSharableTx<'a>>,
     pub bundles: Vec<WireSharableBundle<'a>>,
