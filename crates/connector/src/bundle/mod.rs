@@ -1,19 +1,16 @@
 //! Jito block engine integration:
-//! - subscribe to block engine bundle streams and forward bundles to the
-//!   builder, see `receiver`
+//! - subscribe to block engine bundle streams and forward bundles to the relay,
+//!   see `receiver`
 //! - port of tip management logic from jito-solana: on every new sequencing
 //!   slot, crank the tip program to insert the validator as the fee recipient
-//!   of tips. This is handled by [`JitoHandler`] using logic ported from
-//!   jito-solana in `tip_manager`, `tip_distribution`, and `tip_payment`
+//!   of tips. This uses logic ported from jito-solana in `tip_manager`,
+//!   `tip_distribution`, and `tip_payment`
 //!
 //! Notes
 //! - a few methods in [`TipManager`] take the `Bank` as param, which we don't
 //!   have access to here, so we use an RPC client instead
 //! - crank logic is spread across bundle and worker stage in jito solana, but
 //!   done once at the beginning of the slot here
-//!
-//! In an ideal world, Jito bumps to 4.0.0 and keeps doing all the tip
-//! management logic in the node
 
 mod jito;
 mod proxy;
