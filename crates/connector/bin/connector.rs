@@ -364,7 +364,7 @@ fn main() {
     info!(?code, "received stop code, exiting");
 }
 
-/// Holds until the builder clears a failsafe, if there is one. Returns false if
+/// Holds until the relay clears a failsafe, if there is one. Returns false if
 /// stopped first.
 fn wait_failsafe_cleared(network: &mut NetworkTile, stop: &AtomicUsize) -> bool {
     let Some(failsafe) = Failsafe::read() else { return true };
@@ -376,7 +376,7 @@ fn wait_failsafe_cleared(network: &mut NetworkTile, stop: &AtomicUsize) -> bool 
     warn!(
         ?failsafe,
         path =? Failsafe::path().display(),
-        "found failsafe! Not starting up until the builder clears it",
+        "found failsafe! Not starting up until the relay clears it",
     );
     metrics::FAILSAFE_ACTIVE.set(1);
     let mut last_failsafe_log = std::time::Instant::now();
@@ -386,7 +386,7 @@ fn wait_failsafe_cleared(network: &mut NetworkTile, stop: &AtomicUsize) -> bool 
             return false;
         }
         if network.poll_delete_failsafe() {
-            warn!("builder cleared failsafe, removing and starting up");
+            warn!("relay cleared failsafe, removing and starting up");
             Failsafe::remove();
             break;
         }
@@ -394,7 +394,7 @@ fn wait_failsafe_cleared(network: &mut NetworkTile, stop: &AtomicUsize) -> bool 
             warn!(
                 ?failsafe,
                 path =? Failsafe::path().display(),
-                "still held in failsafe; not starting until the builder clears it",
+                "still held in failsafe; not starting until the relay clears it",
             );
             last_failsafe_log = std::time::Instant::now();
         }

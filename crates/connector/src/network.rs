@@ -390,14 +390,14 @@ impl NetworkTile {
     }
 
     pub fn wait_for_relay(&mut self, stop: &AtomicUsize) {
-        info!("waiting for builder connection before startup");
+        info!("waiting for relay connection before startup");
         while StopCodes::running(stop) {
             self.poll_startup();
             if self.relay_conn.is_active() {
                 break;
             }
             if self.log_repeater.fired() {
-                info!("still waiting for builder connection before startup");
+                info!("still waiting for relay connection before startup");
             }
         }
     }
@@ -410,7 +410,7 @@ impl NetworkTile {
         let mut delete = false;
         self.relay_conn.poll(|msg| {
             if matches!(msg, RelayToConnector::DeleteFailsafe) {
-                info!("builder requested failsafe deletion");
+                info!("relay requested failsafe deletion");
                 delete = true;
             }
         });
@@ -535,9 +535,9 @@ impl NetworkTile {
     ) -> Option<StopCodes> {
         if self.log_repeater.fired() {
             if self.relay_conn.is_active() {
-                info!("builder connected");
+                info!("relay connected");
             } else {
-                info!("waiting for builder connection");
+                info!("waiting for relay connection");
             }
         }
 
@@ -551,7 +551,7 @@ impl NetworkTile {
                 ingest_relay_graph(graph, Some(link), &orders, allocator, slot_info, cache, events);
             }
             RelayToConnector::DeleteFailsafe => {
-                info!("builder requested failsafe deletion");
+                info!("relay requested failsafe deletion");
                 Failsafe::remove();
             }
             RelayToConnector::ShredReceiverAddresses(value) => {

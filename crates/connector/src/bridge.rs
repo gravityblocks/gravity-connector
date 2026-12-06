@@ -466,7 +466,7 @@ impl<'a> ConnectorTile<'a> {
                 warn!(
                     ?agave_progress,
                     current_slot = self.slot_info.current_slot,
-                    "agave progress message slot going backward! Caused by previous leadership extending their slot length a lot"
+                    "agave progress message slot going backward, likely after a long previous slot"
                 );
                 true
             } else {
@@ -586,7 +586,7 @@ impl<'a> ConnectorTile<'a> {
                 self.network.clear_block_engine_dedup();
             }
 
-            // Progress must reach the builder before results from the old slot
+            // Progress must reach the relay before results from the old slot
             // and any ReadyForTips notification for the new slot.
             self.network.send_progress(progress, exited);
 
@@ -789,7 +789,7 @@ impl<'a> ConnectorTile<'a> {
         self.network.queue_execution_result(&result);
     }
 
-    /// Return undispatched orders to the builder so it can reschedule them.
+    /// Return undispatched orders to the relay so builders can reschedule them.
     fn reject_undispatched(&mut self) {
         let undispatched: Vec<_> = self.dag.undispatched().collect();
         for (r, graph_id, received_at) in undispatched {
@@ -865,7 +865,7 @@ impl<'a> ConnectorTile<'a> {
             %tip_receiver,
             %block_builder,
             from_first_progress =% self.slot_info.first_progress_observed_at.elapsed(),
-            "received previous tip receiver from builder"
+            "received previous tip receiver from relay"
         );
         self.trigger_crank_build(slot, Some(prev));
     }
